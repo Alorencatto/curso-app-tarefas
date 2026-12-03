@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Draft
+**Status**: Ready for review; implementation gated on approval by merge
 
 **Input**: User description: "Quero que a aplicação tenha Busca e filtros por status"
 

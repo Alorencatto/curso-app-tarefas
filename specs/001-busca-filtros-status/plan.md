@@ -1,6 +1,6 @@
 # Implementation Plan: Busca e filtros por status
 
-**Branch**: `spec/001-busca-filtros` | **Date**: 2026-12-03 | **Spec**: [spec.md](spec.md)
+**Branch**: `spec/issue-21-busca-filtros` | **Date**: 2026-12-03 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/001-busca-filtros-status/spec.md`
 
@@ -36,11 +36,19 @@ Adicionar à lista de tarefas busca parcial no título e na descrição, além d
 | II. Teste primeiro | Tarefas de teste Vitest/Testing Library precedem a alteração e cobrem busca, status, combinação e ausência de resultados. | Conforme |
 | III. Stack e simplicidade | Usa stack e persistência existentes; nenhuma dependência nova planejada. Leitura do guia Next.js antes da implementação. | Conforme |
 | IV. Mudança pequena e rastreável | A futura issue/branch/PR fica limitada à busca e aos filtros e referencia esta pasta e as tarefas. | Conforme |
-| V. A pessoa responsável decide | O PR de spec será submetido para aprovação; agentes não farão merge nem aplicarão rótulos. | Conforme |
-| VI. Orçamento por entrega | A meta e o limite de revisão serão incluídos no modelo de issue pelo Coordenador após o merge da especificação. | Conforme |
+| V. A pessoa responsável decide | O Programador prepara e abre este PR de spec; o Revisor atua somente em leitura e a pessoa responsável aprova pelo merge. A implementação começa após esse merge. | Conforme |
+| VI. Orçamento por entrega | A issue #21 define meta de alerta de US$ 3 e máximo de duas rodadas de revisão; qualquer valor ausente será registrado como indisponível. | Conforme |
 | VII. Especificação como fonte | A implementação seguirá os critérios de `spec.md`; divergências param para correção da spec em PR separado. | Conforme |
 
-**Gate inicial**: aprovado. **Gate após o desenho**: aprovado; não há dependências, dados persistidos novos, contratos externos nem violações que exijam justificativa.
+**Gate de qualidade da especificação**: checklist concluída e sem questões pendentes. **Aprovação de governança**: pendente do merge deste PR pela pessoa responsável. Não há dependências novas, dados persistidos novos, contratos externos nem violações técnicas que exijam justificativa.
+
+## Fluxo e gate de aprovação
+
+- O Coordenador prepara a issue com os critérios de aceite e o escopo aprovados.
+- O Programador usa o Spec Kit para manter spec, plano e tarefas coerentes e abre este PR para revisão.
+- O Revisor confere os artefatos em modo somente de leitura.
+- A pessoa responsável aprova a especificação pelo merge. A implementação da issue #21 começa somente depois desse merge.
+- Se o SDD encontrar ambiguidade ou conflito com a issue, o Programador retorna ao Coordenador antes de prosseguir. Correções posteriores da especificação também passam por PR de spec e aprovação por merge, nunca pelo PR de código.
 
 ## Project Structure
 
