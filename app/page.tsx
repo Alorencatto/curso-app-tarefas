@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import * as Sentry from "@sentry/nextjs";
-import { STORAGE_KEY, initialTasks, type Task } from "./tasks";
+import { STORAGE_KEY, initialTasks, type Task, type TaskStatus } from "./tasks";
 
 const SAVE_DELAY_MS = 600; // atraso fixo para a demonstração ser previsível
 
@@ -11,6 +11,8 @@ export default function Page() {
   const [loaded, setLoaded] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | TaskStatus>("all");
   const [saving, setSaving] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
@@ -18,6 +20,15 @@ export default function Page() {
   const [editDescription, setEditDescription] = useState("");
   const [confirmingTestError, setConfirmingTestError] = useState(false);
   const [testErrorStatus, setTestErrorStatus] = useState<string | null>(null);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleTasks = tasks.filter((task) => {
+    const matchesStatus = statusFilter === "all" || task.status === statusFilter;
+    const matchesQuery = !normalizedQuery
+      || task.title.toLowerCase().includes(normalizedQuery)
+      || (task.description ?? "").toLowerCase().includes(normalizedQuery);
+    return matchesStatus && matchesQuery;
+  });
 
   useEffect(() => {
     try {
@@ -137,8 +148,41 @@ export default function Page() {
         <button className="button-primary" type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
       </form>
 
+      <section className="filters" aria-label="Buscar e filtrar tarefas">
+        <div className="search-control">
+          <label>
+            <span>Buscar tarefas</span>
+            <input
+              type="search"
+              aria-label="Buscar tarefas"
+              placeholder="Buscar por título ou descrição"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </label>
+          {searchQuery.length > 0 && (
+            <button className="button-secondary" type="button" onClick={() => setSearchQuery("")}>
+              Limpar busca
+            </button>
+          )}
+        </div>
+        <label>
+          <span>Filtrar por status</span>
+          <select
+            aria-label="Filtrar por status"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value as "all" | TaskStatus)}
+          >
+            <option value="all">Todos</option>
+            <option value="active">Ativas</option>
+            <option value="completed">Concluídas</option>
+            <option value="archived">Arquivadas</option>
+          </select>
+        </label>
+      </section>
+
       <ul className="list">
-        {tasks.map((task) => (
+        {visibleTasks.map((task) => (
           <li key={task.id} className={`item ${task.status}`}>
             <span className="title">{task.title}</span>
             <span className="badge">
@@ -158,6 +202,12 @@ export default function Page() {
           </li>
         ))}
       </ul>
+
+      {tasks.length === 0 ? (
+        <p role="status">Nenhuma tarefa cadastrada.</p>
+      ) : visibleTasks.length === 0 ? (
+        <p role="status">Nenhuma tarefa corresponde aos critérios selecionados.</p>
+      ) : null}
 
       {selectedTask && (
         <section className="details" aria-labelledby="task-details-title">

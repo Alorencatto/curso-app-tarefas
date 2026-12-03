@@ -17,6 +17,17 @@ function items() {
   return screen.getAllByRole("listitem");
 }
 
+const filterTasks: Task[] = [
+  { id: "filter-active", title: "Comprar leite orgânico", description: "Lembrete: iogurte natural", status: "active", createdAt: "2026-11-20T10:00:00.000Z" },
+  { id: "filter-completed", title: "Planejar viagem", description: "Comprar passagem para Roma", status: "completed", createdAt: "2026-11-21T10:00:00.000Z" },
+  { id: "filter-archived", title: "Revisar orçamento", description: "Despesas de viagem", status: "archived", createdAt: "2026-11-22T10:00:00.000Z" },
+];
+
+function renderFilterTasks(tasks = filterTasks) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  return render(<Page />);
+}
+
 describe("Page", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -25,6 +36,107 @@ describe("Page", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("busca por trecho parcial no título sem diferenciar maiúsculas de minúsculas", () => {
+    renderFilterTasks();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar tarefas" }), { target: { value: "LEITE" } });
+
+    expect(items()).toHaveLength(1);
+    expect(screen.getByText("Comprar leite orgânico")).toBeDefined();
+  });
+
+  it("busca por trecho parcial na descrição sem diferenciar maiúsculas de minúsculas", () => {
+    renderFilterTasks();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar tarefas" }), { target: { value: "PASSAGEM" } });
+
+    expect(items()).toHaveLength(1);
+    expect(screen.getByText("Planejar viagem")).toBeDefined();
+  });
+
+  it("trata a busca vazia ou composta somente por espaços como ausência de critério", () => {
+    renderFilterTasks();
+    const search = screen.getByRole("searchbox", { name: "Buscar tarefas" });
+
+    fireEvent.change(search, { target: { value: "   " } });
+
+    expect(items()).toHaveLength(filterTasks.length);
+  });
+
+  it("filtra tarefas por cada status e Todos inclui os três status", () => {
+    renderFilterTasks();
+    const filter = screen.getByRole("combobox", { name: "Filtrar por status" });
+
+    for (const [status, title] of [
+      ["active", "Comprar leite orgânico"],
+      ["completed", "Planejar viagem"],
+      ["archived", "Revisar orçamento"],
+    ]) {
+      fireEvent.change(filter, { target: { value: status } });
+      expect(items()).toHaveLength(1);
+      expect(screen.getByText(title)).toBeDefined();
+    }
+
+    fireEvent.change(filter, { target: { value: "all" } });
+    expect(items()).toHaveLength(filterTasks.length);
+  });
+
+  it("combina busca e status e mostra somente tarefas que atendem aos dois critérios", () => {
+    renderFilterTasks();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar tarefas" }), { target: { value: "viagem" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por status" }), { target: { value: "completed" } });
+
+    expect(items()).toHaveLength(1);
+    expect(screen.getByText("Planejar viagem")).toBeDefined();
+    expect(screen.queryByText("Revisar orçamento")).toBeNull();
+  });
+
+  it("distingue nenhum resultado da lista originalmente sem tarefas", () => {
+    const populated = renderFilterTasks();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar tarefas" }), { target: { value: "sem correspondência" } });
+
+    expect(screen.getByRole("status").textContent).toBe("Nenhuma tarefa corresponde aos critérios selecionados.");
+    expect(screen.queryByText("Nenhuma tarefa cadastrada.")).toBeNull();
+
+    populated.unmount();
+    renderFilterTasks([]);
+
+    expect(screen.getByRole("status").textContent).toBe("Nenhuma tarefa cadastrada.");
+    expect(screen.queryByText("Nenhuma tarefa corresponde aos critérios selecionados.")).toBeNull();
+  });
+
+  it("limpa a busca sem mudar o status e volta a Todos sem apagar o termo", () => {
+    renderFilterTasks();
+    const search = screen.getByRole("searchbox", { name: "Buscar tarefas" }) as HTMLInputElement;
+    const filter = screen.getByRole("combobox", { name: "Filtrar por status" }) as HTMLSelectElement;
+
+    fireEvent.change(filter, { target: { value: "active" } });
+    fireEvent.change(search, { target: { value: "leite" } });
+    fireEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
+    expect(search.value).toBe("");
+    expect(filter.value).toBe("active");
+    expect(items()).toHaveLength(1);
+
+    fireEvent.change(search, { target: { value: "viagem" } });
+    fireEvent.change(filter, { target: { value: "all" } });
+    expect(search.value).toBe("viagem");
+    expect(items()).toHaveLength(2);
+  });
+
+  it("mantém os dados persistidos inalterados ao usar e limpar busca e filtros", () => {
+    renderFilterTasks();
+    const storedBefore = localStorage.getItem(STORAGE_KEY);
+    const search = screen.getByRole("searchbox", { name: "Buscar tarefas" });
+    const filter = screen.getByRole("combobox", { name: "Filtrar por status" });
+
+    fireEvent.change(search, { target: { value: "passagem" } });
+    fireEvent.change(filter, { target: { value: "completed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
+    fireEvent.change(filter, { target: { value: "all" } });
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(storedBefore);
   });
 
   it("renderiza o título e os dados de exemplo", () => {

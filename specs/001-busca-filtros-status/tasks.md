@@ -34,11 +34,11 @@ No foundational task is needed; the existing task model, page, persistence and t
 
 > Write the tests first and confirm they fail before implementation.
 
-- [ ] T001 [US1] Add failing search, status-filter, combined-criteria, empty-results and independent-clear cases in `__tests__/page.test.tsx`.
+- [X] T001 [US1] Add failing search, status-filter, combined-criteria, empty-results and independent-clear cases in `__tests__/page.test.tsx`.
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] Read the relevant guide in `node_modules/next/dist/docs/` and implement query and status filtering in `app/page.tsx`, using `data-model.md` definitions for `Task.title`, `Task.description` and `Task.status`.
+- [X] T002 [US1] Read the relevant guide in `node_modules/next/dist/docs/` and implement query and status filtering in `app/page.tsx`, using `data-model.md` definitions for `Task.title`, `Task.description` and `Task.status`.
 
 **Checkpoint**: All acceptance scenarios in User Story 1 pass independently and task data remains unchanged by search and filtering.
 
