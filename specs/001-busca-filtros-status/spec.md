@@ -1,6 +1,6 @@
 # Feature Specification: Busca e filtros por status
 
-**Feature Branch**: `spec/001-busca-filtros`
+**Feature Branch**: `spec/issue-21-busca-filtros`
 
 **Created**: 2026-12-03
 

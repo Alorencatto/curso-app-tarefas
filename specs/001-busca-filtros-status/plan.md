@@ -35,7 +35,7 @@ Adicionar à lista de tarefas busca parcial no título e na descrição, além d
 | I. Verificação antes de afirmar | As checagens obrigatórias serão registradas no PR do código e precisam corresponder ao commit final; esta etapa entrega somente a especificação. | Conforme |
 | II. Teste primeiro | Tarefas de teste Vitest/Testing Library precedem a alteração e cobrem busca, status, combinação e ausência de resultados. | Conforme |
 | III. Stack e simplicidade | Usa stack e persistência existentes; nenhuma dependência nova planejada. Leitura do guia Next.js antes da implementação. | Conforme |
-| IV. Mudança pequena e rastreável | A futura issue/branch/PR fica limitada à busca e aos filtros e referencia esta pasta e as tarefas. | Conforme |
+| IV. Mudança pequena e rastreável | Este PR prepara apenas os artefatos SDD; o PR de código terá branch própria, `Fixes #21` e referências a esta pasta e às tarefas. | Conforme |
 | V. A pessoa responsável decide | O Programador prepara e abre este PR de spec; o Revisor atua somente em leitura e a pessoa responsável aprova pelo merge. A implementação começa após esse merge. | Conforme |
 | VI. Orçamento por entrega | A issue #21 define meta de alerta de US$ 3 e máximo de duas rodadas de revisão; qualquer valor ausente será registrado como indisponível. | Conforme |
 | VII. Especificação como fonte | A implementação seguirá os critérios de `spec.md`; divergências param para correção da spec em PR separado. | Conforme |
@@ -44,9 +44,9 @@ Adicionar à lista de tarefas busca parcial no título e na descrição, além d
 
 ## Fluxo e gate de aprovação
 
-- O Coordenador prepara a issue com os critérios de aceite e o escopo aprovados.
-- O Programador usa o Spec Kit para manter spec, plano e tarefas coerentes e abre este PR para revisão.
-- O Revisor confere os artefatos em modo somente de leitura.
+- O Coordenador encaminha a issue autorizada com objetivo, critérios de aceite e limites de escopo; não cria artefatos SDD nem implementa código.
+- O Programador cria e mantém com o Spec Kit a estrutura da feature (spec, plano, modelo de dados, tarefas e artefatos necessários) e abre este PR para revisão.
+- O Revisor participa revisando os artefatos em modo somente de leitura, sem alterá-los.
 - A pessoa responsável aprova a especificação pelo merge. A implementação da issue #21 começa somente depois desse merge.
 - Se o SDD encontrar ambiguidade ou conflito com a issue, o Programador retorna ao Coordenador antes de prosseguir. Correções posteriores da especificação também passam por PR de spec e aprovação por merge, nunca pelo PR de código.
 
