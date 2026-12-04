@@ -34,6 +34,34 @@ describe("Page", () => {
     expect(screen.getByText("Revisar a issue #1 no GitHub")).toBeDefined();
   });
 
+  it("mostra a mensagem de lista vazia sem criar ou alterar dados após recarregar", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    const { unmount } = render(<Page />);
+
+    expect(screen.getByText("Nenhuma tarefa cadastrada")).toBeDefined();
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("[]");
+
+    unmount();
+    render(<Page />);
+
+    expect(screen.getByText("Nenhuma tarefa cadastrada")).toBeDefined();
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("[]");
+  });
+
+  it("não mostra a mensagem de lista vazia quando há tarefas carregadas", () => {
+    const saved: Task[] = [
+      { id: "empty-state-1", title: "Tarefa existente", status: "active", createdAt: "2026-12-04T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    expect(screen.getByText("Tarefa existente")).toBeDefined();
+    expect(screen.queryByText("Nenhuma tarefa cadastrada")).toBeNull();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+  });
+
   it("marca tarefas arquivadas com o selo correto", () => {
     render(<Page />);
     const archived = items().find((li) => within(li).queryByText("Tarefa antiga já arquivada"));

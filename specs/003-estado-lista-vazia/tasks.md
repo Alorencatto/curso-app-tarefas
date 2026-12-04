@@ -14,15 +14,15 @@ description: "Task list for estado para lista sem tarefas cadastradas"
 
 ### Tests
 
-- [ ] T001 [US1] Add failing UI tests in `__tests__/page.test.tsx` for loaded empty collection, populated collection, reload preservation, and distinct no-results state when search/filter is integrated.
+- [X] T001 [US1] Add failing UI tests in `__tests__/page.test.tsx` for loaded empty collection, populated collection, reload preservation, and distinct no-results state when search/filter is integrated.
 
 ### Implementation
 
-- [ ] T002 [US1] Read the relevant Next.js guide and render “Nenhuma tarefa cadastrada” from the loaded empty collection in the task list, preserving existing persistence and no-results behavior.
+- [X] T002 [US1] Read the relevant Next.js guide and render “Nenhuma tarefa cadastrada” from the loaded empty collection in the task list, preserving existing persistence and no-results behavior.
 
 ## Verification
 
-- [ ] T003 [US1] Run `npm run typecheck`, `npm test`, and `npm run build`; record results in the code PR, and run preview E2E if Playwright is available.
+- [X] T003 [US1] Run `npm run typecheck`, `npm test`, and `npm run build`; record results in the code PR, and run preview E2E if Playwright is available.
 
 ## Execution order
 

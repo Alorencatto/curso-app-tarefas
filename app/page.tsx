@@ -158,6 +158,7 @@ export default function Page() {
           </li>
         ))}
       </ul>
+      {loaded && tasks.length === 0 && <p role="status">Nenhuma tarefa cadastrada</p>}
 
       {selectedTask && (
         <section className="details" aria-labelledby="task-details-title">
