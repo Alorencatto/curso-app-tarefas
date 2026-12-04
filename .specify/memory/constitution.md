@@ -12,7 +12,7 @@ Todo comportamento novo ou correção de bug começa com um teste em Vitest com 
 O projeto usa Next.js 16 (App Router), React 19, TypeScript, npm e `localStorage`, sem banco de dados nem login. Nenhuma dependência nova pode ser adicionada sem justificativa escrita em `plan.md`. Antes de escrever código Next.js, deve-se ler o guia correspondente em `node_modules/next/dist/docs/`, conforme o `AGENTS.md` do repositório.
 
 ### IV. Mudança pequena e rastreável
-Cada etapa usa sua própria branch e PR. O PR de spec referencia a issue com `Refs #<número>` e contém os artefatos de especificação. O PR de código usa `Fixes #<número>`, cita a pasta da especificação e os IDs das tarefas. Em `specs/`, o PR de código pode marcar `[X]` nas tarefas concluídas desta issue. Preserve o escopo da issue.
+Cada etapa usa sua própria branch e PR. O PR de spec referencia a issue com `Refs #<número>` e contém os artefatos de especificação. O PR de código também usa `Refs #<número>`, cita a pasta da especificação e os IDs das tarefas. Em `specs/`, o PR de código pode marcar `[X]` nas tarefas concluídas desta issue. Preserve o escopo da issue. Após confirmar que o commit do merge do PR de código está ativo em produção, o Coordenador fecha a issue vinculada como concluída e confere o estado final. A issue permanece aberta até essa confirmação.
 
 ### V. A pessoa responsável decide
 Somente a pessoa responsável aplica o rótulo `openbot:implementar`, aprova a especificação pelo merge do PR de spec e faz o merge dos PRs de código. O Programador prepara e abre os PRs de especificação e de implementação; o Revisor revisa ambos somente em modo de leitura. Agentes nunca fazem merge nem push na `main`.
