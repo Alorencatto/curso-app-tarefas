@@ -118,7 +118,10 @@ export default function Page() {
 
   return (
     <main className="container">
-      <h1>Tarefas</h1>
+      <div className="page-heading">
+        <h1>Tarefas</h1>
+        {loaded && <span className="task-total">Total: {tasks.length}</span>}
+      </div>
 
       <form className="form" onSubmit={handleSave}>
         <input
