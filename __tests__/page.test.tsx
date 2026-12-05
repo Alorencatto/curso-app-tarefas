@@ -38,6 +38,7 @@ describe("Page", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
     const { unmount } = render(<Page />);
 
+    expect(screen.getByText("Total: 0")).toBeDefined();
     expect(screen.getByText("Nenhuma tarefa cadastrada")).toBeDefined();
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(localStorage.getItem(STORAGE_KEY)).toBe("[]");
@@ -45,6 +46,7 @@ describe("Page", () => {
     unmount();
     render(<Page />);
 
+    expect(screen.getByText("Total: 0")).toBeDefined();
     expect(screen.getByText("Nenhuma tarefa cadastrada")).toBeDefined();
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(localStorage.getItem(STORAGE_KEY)).toBe("[]");
@@ -57,9 +59,66 @@ describe("Page", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     render(<Page />);
 
+    expect(screen.getByText("Total: 1")).toBeDefined();
     expect(screen.getByText("Tarefa existente")).toBeDefined();
     expect(screen.queryByText("Nenhuma tarefa cadastrada")).toBeNull();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+  });
+
+  it("conta tarefas ativas, concluídas e arquivadas sem mudar com transições de estado", () => {
+    const saved: Task[] = [
+      { id: "count-active", title: "Ativa", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "count-completed", title: "Concluída", status: "completed", createdAt: "2026-12-02T10:00:00.000Z" },
+      { id: "count-archived", title: "Arquivada", status: "archived", createdAt: "2026-12-03T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    expect(screen.getByText("Total: 3")).toBeDefined();
+
+    fireEvent.click(within(items()[0]).getByRole("button", { name: "Concluir" }));
+    expect(screen.getByText("Total: 3")).toBeDefined();
+
+    fireEvent.click(within(items()[0]).getByRole("button", { name: "Reabrir" }));
+    expect(screen.getByText("Total: 3")).toBeDefined();
+
+    fireEvent.click(within(items()[0]).getByRole("button", { name: "Arquivar" }));
+    expect(screen.getByText("Total: 3")).toBeDefined();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(3);
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("incrementa o total ao criar uma tarefa e persiste somente a coleção", () => {
+    render(<Page />);
+    expect(screen.getByText("Total: 4")).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText("Título da tarefa"), { target: { value: "Nova tarefa contada" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(screen.getByText("Total: 5")).toBeDefined();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(5);
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("mantém o total coerente após recarregar e restaurar os dados de exemplo", () => {
+    const saved: Task[] = [
+      { id: "persisted-active", title: "Salva ativa", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "persisted-archived", title: "Salva arquivada", status: "archived", createdAt: "2026-12-02T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    const { unmount } = render(<Page />);
+
+    expect(screen.getByText("Total: 2")).toBeDefined();
+    unmount();
+    render(<Page />);
+    expect(screen.getByText("Total: 2")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Restaurar dados de exemplo" }));
+    expect(screen.getByText("Total: 4")).toBeDefined();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(4);
   });
 
   it("marca tarefas arquivadas com o selo correto", () => {
