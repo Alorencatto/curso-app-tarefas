@@ -20,3 +20,8 @@
 - [x] Todas as FRs têm meios de verificação previstos em tasks.md.
 - [x] Nenhuma ambiguidade bloqueadora na especificação.
 - [x] Pronta para revisão e aprovação humana como spec.
+
+## Task coverage
+
+- [x] Spec, plano, pesquisa, modelo, quickstart e tasks incluídos no PR.
+- [x] Dependência #34 bloqueia implementação, mas não a preparação da spec.
