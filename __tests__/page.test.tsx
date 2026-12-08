@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import Page from "../app/page";
+import RootLayout from "../app/layout";
 import VersionLabel from "../app/version";
 import { STORAGE_KEY, initialTasks, type Task } from "../app/tasks";
 import packageJson from "../package.json";
@@ -25,6 +26,19 @@ describe("Page", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("expõe header semântico e link Nova tarefa para o formulário focável", () => {
+    render(RootLayout({ children: <Page /> }));
+
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText("App de Tarefas")).toBeDefined();
+    const link = within(header).getByRole("link", { name: "Nova tarefa" });
+    const form = screen.getByRole("textbox", { name: "Título da tarefa" }).closest("form");
+
+    expect(link.getAttribute("href")).toBe("#nova-tarefa");
+    expect(form?.id).toBe("nova-tarefa");
+    expect(form?.getAttribute("tabindex")).toBe("-1");
   });
 
   it("renderiza o título e os dados de exemplo", () => {
@@ -386,7 +400,9 @@ describe("VersionLabel", () => {
     render(<VersionLabel />);
 
     expect(screen.getByRole("contentinfo", { name: "Versão da aplicação" }).textContent)
-      .toBe(`Versão ${packageJson.version} · desenvolvimento local`);
+      .toContain(`Versão ${packageJson.version} · desenvolvimento local`);
+    expect(screen.getByRole("contentinfo", { name: "Versão da aplicação" }).textContent)
+      .toContain("Seus dados ficam salvos neste navegador");
   });
 
   it("mostra o SHA curto e vincula ao commit completo no GitHub", () => {
@@ -398,6 +414,8 @@ describe("VersionLabel", () => {
       href: `https://github.com/Alorencatto/curso-app-tarefas/commit/${commitSha}`,
       textContent: commitSha.slice(0, 7),
     });
+    expect(screen.getByRole("contentinfo", { name: "Versão da aplicação" }).textContent)
+      .toContain("Seus dados ficam salvos neste navegador");
   });
 
   it("exibe a data e hora do commit em UTC junto ao link da versão", () => {
@@ -411,5 +429,7 @@ describe("VersionLabel", () => {
     expect(footer.textContent).toContain("UTC");
     expect(screen.getByRole("link", { name: `Commit ${commitSha}` }).getAttribute("href"))
       .toBe(`https://github.com/Alorencatto/curso-app-tarefas/commit/${commitSha}`);
+    expect(footer.textContent?.match(/Versão /g)).toHaveLength(1);
+    expect(footer.textContent).toContain("Seus dados ficam salvos neste navegador");
   });
 });

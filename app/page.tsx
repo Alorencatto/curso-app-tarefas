@@ -123,7 +123,7 @@ export default function Page() {
         {loaded && <span className="task-total">Total: {tasks.length}</span>}
       </div>
 
-      <form className="form" onSubmit={handleSave}>
+      <form id="nova-tarefa" className="form" tabIndex={-1} onSubmit={handleSave}>
         <input
           aria-label="Título da tarefa"
           placeholder="Nova tarefa"
