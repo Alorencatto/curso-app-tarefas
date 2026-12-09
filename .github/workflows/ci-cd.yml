@@ -102,8 +102,27 @@ jobs:
         if: success()
         env:
           OPENBOT_PROD_WEBHOOK_URL: ${{ secrets.OPENBOT_PROD_WEBHOOK_URL }}
+          OPENBOT_PROD_WEBHOOK_SECRET: ${{ secrets.OPENBOT_PROD_WEBHOOK_SECRET }}
         run: |
+          set -euo pipefail
+          delivery_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          timestamp="$(date +%s)"
+          body="$(printf '{"type":"deployment.completed","commit":"%s"}' "$GITHUB_SHA")"
+          signature="$(WEBHOOK_ID="$delivery_id" WEBHOOK_TIMESTAMP="$timestamp" WEBHOOK_BODY="$body" node -e '
+            const { createHmac } = require("node:crypto");
+            const secret = process.env.OPENBOT_PROD_WEBHOOK_SECRET;
+            if (!secret || !secret.startsWith("whsec_")) {
+              throw new Error("OPENBOT_PROD_WEBHOOK_SECRET must be a Standard Webhooks whsec_ secret");
+            }
+            const key = Buffer.from(secret.slice("whsec_".length), "base64");
+            if (key.length === 0) throw new Error("Webhook signing secret is invalid");
+            const signed = `${process.env.WEBHOOK_ID}.${process.env.WEBHOOK_TIMESTAMP}.${process.env.WEBHOOK_BODY}`;
+            process.stdout.write(createHmac("sha256", key).update(signed).digest("base64"));
+          ')"
           curl -fsS -X POST \
             -H 'Content-Type: application/json' \
-            --data '{"commit":"${{ github.sha }}"}' \
+            -H "webhook-id: $delivery_id" \
+            -H "webhook-timestamp: $timestamp" \
+            -H "webhook-signature: v1,$signature" \
+            --data "$body" \
             "$OPENBOT_PROD_WEBHOOK_URL"
