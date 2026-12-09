@@ -97,3 +97,13 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### Deploy de produção concluído" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Notificar OpenBot sobre deploy de produção
+        if: success()
+        env:
+          OPENBOT_PROD_WEBHOOK_URL: ${{ secrets.OPENBOT_PROD_WEBHOOK_URL }}
+        run: |
+          curl -fsS -X POST \
+            -H 'Content-Type: application/json' \
+            --data '{"commit":"${{ github.sha }}"}' \
+            "$OPENBOT_PROD_WEBHOOK_URL"
