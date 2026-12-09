@@ -2,10 +2,9 @@
 
 ## Preparação
 
-1. Aguarde o merge humano do PR desta especificação.
-2. Atualize uma cópia Git isolada para a `main` e crie/retome `feat/issue-23-paginacao-duas-tarefas`.
-3. Confira a constituição, `AGENTS.md`, dependências e estado atual de busca/filtros/paginação.
-4. Antes de editar código Next.js, leia o guia relacionado em `node_modules/next/dist/docs/`.
+1. Especificação mesclada em `main` pelo PR #49; implementação na branch `feat/issue-23-paginacao-duas-tarefas` criada da main atualizada.
+2. Constituição, `AGENTS.md`, dependências e estado atual foram conferidos; a base não contém busca, filtros, paginação prévia ou Playwright.
+3. Antes de editar código Next.js, foi lido `node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md`.
 
 ## Verificação manual após implementação
 

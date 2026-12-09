@@ -14,7 +14,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException }));
 // Obs.: a duplicação ao salvar (clique duplo) tem teste de regressão abaixo.
 
 function items() {
-  return screen.getAllByRole("listitem");
+  return screen.queryAllByRole("listitem");
 }
 
 describe("Page", () => {
@@ -30,8 +30,53 @@ describe("Page", () => {
   it("renderiza o título e os dados de exemplo", () => {
     render(<Page />);
     expect(screen.getByRole("heading", { level: 1, name: "Tarefas" })).toBeDefined();
-    expect(items()).toHaveLength(initialTasks.length);
+    expect(items()).toHaveLength(2);
     expect(screen.getByText("Revisar a issue #1 no GitHub")).toBeDefined();
+  });
+
+  it("paginates tarefas em grupos de duas, mantém a ordem e bloqueia limites", () => {
+    const saved: Task[] = Array.from({ length: 5 }, (_, index) => ({
+      id: `page-${index + 1}`, title: `Tarefa ${index + 1}`, status: "active", createdAt: `2026-12-0${index + 1}T10:00:00.000Z`,
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    const visibleTitles = () => items().map((item) => within(item).getByText(/^Tarefa \d$/).textContent);
+    const previous = screen.getByRole("button", { name: "Página anterior" }) as HTMLButtonElement;
+    const next = screen.getByRole("button", { name: "Próxima página" }) as HTMLButtonElement;
+
+    expect(visibleTitles()).toEqual(["Tarefa 1", "Tarefa 2"]);
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    expect(screen.getByText("Total: 5")).toBeDefined();
+
+    fireEvent.click(next);
+    expect(visibleTitles()).toEqual(["Tarefa 3", "Tarefa 4"]);
+    expect(previous.disabled).toBe(false);
+    expect(next.disabled).toBe(false);
+
+    fireEvent.click(next);
+    expect(visibleTitles()).toEqual(["Tarefa 5"]);
+    expect(next.disabled).toBe(true);
+    expect(screen.getByText("Total: 5")).toBeDefined();
+
+    fireEvent.click(previous);
+    expect(visibleTitles()).toEqual(["Tarefa 3", "Tarefa 4"]);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+  });
+
+  it("não mostra navegação para coleção vazia ou com até duas tarefas", () => {
+    for (const saved of [[], [{ id: "one", title: "Uma tarefa", status: "active" as const, createdAt: "2026-12-01T10:00:00.000Z" }], [
+      { id: "two-1", title: "Primeira", status: "active" as const, createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "two-2", title: "Segunda", status: "completed" as const, createdAt: "2026-12-02T10:00:00.000Z" },
+    ]]) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      const { unmount } = render(<Page />);
+      expect(screen.queryByRole("button", { name: "Página anterior" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Próxima página" })).toBeNull();
+      expect(screen.queryAllByRole("listitem")).toHaveLength(saved.length);
+      unmount();
+    }
   });
 
   it("aplica verde às ações principais e ao link de restauração, preservando estilos semânticos", () => {
@@ -144,6 +189,7 @@ describe("Page", () => {
 
   it("marca tarefas arquivadas com o selo correto", () => {
     render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     const archived = items().find((li) => within(li).queryByText("Tarefa antiga já arquivada"));
     expect(archived).toBeDefined();
     expect(within(archived!).getByText("arquivada")).toBeDefined();
@@ -159,6 +205,7 @@ describe("Page", () => {
     expect(screen.getByRole("region", { name: "Revisar a issue #1 no GitHub" }).textContent)
       .toContain("Conferir os critérios de aceite, identificar a causa do problema e registrar os próximos passos.");
 
+    fireEvent.click(screen.getByRole("button", { name: "Página anterior" }));
     const second = items().find((li) => within(li).queryByText("Abrir PR com a correção"))!;
     fireEvent.click(within(second).getByRole("button", { name: "Detalhes" }));
     const details = screen.getByRole("region", { name: "Abrir PR com a correção" });
@@ -168,6 +215,7 @@ describe("Page", () => {
 
   it("informa quando a tarefa não tem descrição e permite fechar os detalhes", () => {
     render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
 
     const task = items().find((li) => within(li).queryByText("Aprovar o preview na Vercel"))!;
     fireEvent.click(within(task).getByRole("button", { name: "Detalhes" }));
@@ -175,7 +223,7 @@ describe("Page", () => {
     expect(screen.getByText("Esta tarefa não tem descrição.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes" }));
     expect(screen.queryByText("Esta tarefa não tem descrição.")).toBeNull();
-    expect(items()).toHaveLength(initialTasks.length);
+    expect(items()).toHaveLength(Math.min(initialTasks.length, 2));
   });
 
   it("edita título e descrição, persiste os dados e cancela sem salvar", () => {
@@ -215,6 +263,7 @@ describe("Page", () => {
 
   it("abre os detalhes de tarefas arquivadas sem falhar", () => {
     render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
 
     const archived = items().find((li) => within(li).queryByText("Tarefa antiga já arquivada"))!;
     fireEvent.click(within(archived).getByRole("button", { name: "Detalhes" }));
@@ -229,7 +278,7 @@ describe("Page", () => {
     act(() => {
       vi.advanceTimersByTime(1000);
     });
-    expect(items()).toHaveLength(initialTasks.length);
+    expect(items()).toHaveLength(Math.min(initialTasks.length, 2));
   });
 
   it("cria uma tarefa ativa no topo da lista após o atraso de salvamento", () => {
@@ -242,13 +291,13 @@ describe("Page", () => {
 
     // Durante o salvamento o botão indica progresso e a tarefa ainda não existe.
     expect(screen.getByRole("button", { name: "Salvando…" })).toBeDefined();
-    expect(items()).toHaveLength(initialTasks.length);
+    expect(items()).toHaveLength(Math.min(initialTasks.length, 2));
 
     act(() => {
       vi.advanceTimersByTime(600);
     });
 
-    expect(items()).toHaveLength(initialTasks.length + 1);
+    expect(items()).toHaveLength(2);
     const first = items()[0];
     expect(within(first).getByText("Escrever testes")).toBeDefined();
     expect(within(first).getByText("ativa")).toBeDefined();
@@ -274,7 +323,7 @@ describe("Page", () => {
     });
 
     expect(screen.getAllByText("Tarefa única")).toHaveLength(1);
-    expect(items()).toHaveLength(initialTasks.length + 1);
+    expect(items()).toHaveLength(2);
   });
 
   it("arquiva uma tarefa ativa", () => {
@@ -322,6 +371,7 @@ describe("Page", () => {
 
   it("persiste as tarefas no localStorage", () => {
     render(<Page />);
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     const target = items().find((li) => within(li).queryByText("Aprovar o preview na Vercel"))!;
     fireEvent.click(within(target).getByRole("button", { name: "Arquivar" }));
 
@@ -343,7 +393,7 @@ describe("Page", () => {
   it("ignora dados inválidos no localStorage e mantém os de exemplo", () => {
     localStorage.setItem(STORAGE_KEY, "{isso não é json");
     render(<Page />);
-    expect(items()).toHaveLength(initialTasks.length);
+    expect(items()).toHaveLength(Math.min(initialTasks.length, 2));
   });
 
   it("restaura os dados de exemplo", () => {
@@ -355,7 +405,7 @@ describe("Page", () => {
 
     const restored = items().find((li) => within(li).queryByText("Revisar a issue #1 no GitHub"))!;
     expect(within(restored).getByText("ativa")).toBeDefined();
-    expect(items()).toHaveLength(initialTasks.length);
+    expect(items()).toHaveLength(Math.min(initialTasks.length, 2));
   });
 
   it("explica o erro proposital e cancela sem enviar evento ao Sentry", () => {
@@ -391,7 +441,7 @@ describe("Page", () => {
     expect(screen.getByRole("status").textContent).toContain("evento-teste-123");
 
     // Nenhuma tarefa é criada, removida ou alterada.
-    expect(items()).toHaveLength(before);
+    expect(items()).toHaveLength(Math.min(before, 2));
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[];
     expect(stored).toEqual(initialTasks);
   });

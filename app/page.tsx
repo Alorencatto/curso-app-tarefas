@@ -9,6 +9,7 @@ const SAVE_DELAY_MS = 600; // atraso fixo para a demonstração ser previsível
 export default function Page() {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [loaded, setLoaded] = useState(false);
+  const [pageIndex, setPageIndex] = useState(0);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -33,6 +34,15 @@ export default function Page() {
     if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
   }, [tasks, loaded]);
 
+  const visibleCollection = tasks;
+  const pageCount = Math.ceil(visibleCollection.length / 2);
+  const currentPageIndex = Math.min(pageIndex, Math.max(0, pageCount - 1));
+  const visibleTasks = visibleCollection.slice(currentPageIndex * 2, currentPageIndex * 2 + 2);
+
+  useEffect(() => {
+    if (pageIndex !== currentPageIndex) setPageIndex(currentPageIndex);
+  }, [pageIndex, currentPageIndex]);
+
   function handleSave(event: React.FormEvent) {
     event.preventDefault();
     const text = title.trim();
@@ -44,6 +54,7 @@ export default function Page() {
     setSaving(true);
     setTimeout(() => {
       try {
+        setPageIndex(0);
         setTasks((current) => [
           { id: crypto.randomUUID(), title: text, description: description.trim(), status: "active", createdAt: new Date().toISOString() },
           ...current,
@@ -91,6 +102,7 @@ export default function Page() {
   }
 
   function resetData() {
+    setPageIndex(0);
     localStorage.removeItem(STORAGE_KEY);
     setTasks(initialTasks);
     setSelectedTask(null);
@@ -141,7 +153,7 @@ export default function Page() {
       </form>
 
       <ul className="list">
-        {tasks.map((task) => (
+        {visibleTasks.map((task) => (
           <li key={task.id} className={`item ${task.status}`}>
             <span className="title">{task.title}</span>
             <span className="badge">
@@ -162,6 +174,17 @@ export default function Page() {
         ))}
       </ul>
       {loaded && tasks.length === 0 && <p role="status">Nenhuma tarefa cadastrada</p>}
+      {pageCount > 1 && (
+        <nav className="pagination" aria-label="Paginação de tarefas">
+          <button className="button-secondary" type="button" onClick={() => setPageIndex((current) => Math.max(0, current - 1))} disabled={currentPageIndex === 0}>
+            Página anterior
+          </button>
+          <span aria-live="polite">Página {currentPageIndex + 1} de {pageCount}</span>
+          <button className="button-secondary" type="button" onClick={() => setPageIndex((current) => Math.min(pageCount - 1, current + 1))} disabled={currentPageIndex >= pageCount - 1}>
+            Próxima página
+          </button>
+        </nav>
+      )}
 
       {selectedTask && (
         <section className="details" aria-labelledby="task-details-title">

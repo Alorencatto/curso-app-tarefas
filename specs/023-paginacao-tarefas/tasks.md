@@ -14,13 +14,13 @@ description: "Task list for paginação de tarefas em grupos de dois"
 
 ### Tests
 
-- [ ] T001 [US1] Add failing Vitest/Testing Library tests in `__tests__/page.test.tsx` for first, next, previous, last partial page, and disabled navigation limits with five ordered tasks.
-- [ ] T002 [US1] Add failing tests for empty and one/two-task collections, with no invalid page controls.
-- [ ] T003 [US1] Add a preview E2E test for page navigation if Playwright is available in the implementation branch; otherwise record as not applicable.
+- [X] T001 [US1] Add failing Vitest/Testing Library tests in `__tests__/page.test.tsx` for first, next, previous, last partial page, and disabled navigation limits with five ordered tasks.
+- [X] T002 [US1] Add failing tests for empty and one/two-task collections, with no invalid page controls.
+- [X] T003 [US1] E2E not applicable: Playwright and an E2E script are absent from package.json; no dependency added.
 
 ### Implementation
 
-- [ ] T004 [US1] Read the applicable Next.js guide and implement a two-item derived page slice and accessible previous/next controls, preserving list order and correcting invalid page index when result count changes.
+- [X] T004 [US1] Read the applicable Next.js guide and implement a two-item derived page slice and accessible previous/next controls, preserving list order and correcting invalid page index when result count changes.
 
 ## Phase 2: User Story 2 — Preservar coleção e contagem global (Priority: P2)
 
@@ -28,16 +28,16 @@ description: "Task list for paginação de tarefas em grupos de dois"
 
 ### Tests
 
-- [ ] T005 [US2] Add failing tests that paging and reload preserve task data/order and that the header total remains the collection count; if existing search/filter controls are present, verify filtering precedes pagination and total stays global.
+- [X] T005 [US2] Add failing tests that paging and reload preserve task data/order and that the header total remains the collection count; if existing search/filter controls are present, verify filtering precedes pagination and total stays global.
 
 ### Implementation
 
-- [ ] T006 [US2] Keep pagination state in the UI only; derive the header total from the full collection and compose after existing search/filter criteria without modifying them.
+- [X] T006 [US2] Keep pagination state in the UI only; derive the header total from the full collection and compose after existing search/filter criteria without modifying them.
 
 ## Verification
 
-- [ ] T007 Run `npm run typecheck`, `npm test`, and `npm run build` on the final commit; run E2E if Playwright is available and report results in the code PR.
-- [ ] T008 Complete `quickstart.md` manual checks on the preview and record its status in the code PR.
+- [X] T007 Run `npm run typecheck`, `npm test`, and `npm run build` on the final commit; report results in the code PR. Playwright is not installed, so E2E is not applicable.
+- [ ] T008 Complete `quickstart.md` manual checks on the preview and record its status in the code PR (pending preview deployment).
 
 ## Execution order
 
