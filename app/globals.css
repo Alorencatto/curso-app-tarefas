@@ -1,4 +1,11 @@
 * { box-sizing: border-box; }
+.app-shell { min-height: 100vh; }
+.app-sidebar { display: none; }
+.app-main { min-width: 0; }
+@media (min-width: 481px) {
+  .app-shell { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); }
+  .app-sidebar { display: block; min-height: 100vh; border-right: 1px solid #e3e6ea; background: #fff; }
+}
 body { margin: 0; font-family: system-ui, sans-serif; background: #f6f7f9; color: #1c1e21; }
 .container { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
 h1 { margin-top: 0; }
@@ -43,3 +50,4 @@ button:disabled { cursor: wait; opacity: .7; }
 .test-error p { margin: 0 0 8px; }
 .test-error > div button + button { margin-left: 8px; }
 .app-version { width: min(100%, 640px); margin: 24px auto 0; padding: 0 16px 20px; color: #59636e; font-size: .875rem; text-align: center; }
+.app-main .container { width: min(100%, 672px); }

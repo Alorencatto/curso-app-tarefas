@@ -11,8 +11,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body>
-        {children}
-        <VersionLabel />
+        <div className="app-shell">
+          <aside className="app-sidebar" />
+          <div className="app-main">
+            {children}
+            <VersionLabel />
+          </div>
+        </div>
       </body>
     </html>
   );

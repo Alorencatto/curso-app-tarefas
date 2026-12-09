@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import Page from "../app/page";
 import VersionLabel from "../app/version";
 import { STORAGE_KEY, initialTasks, type Task } from "../app/tasks";
 import packageJson from "../package.json";
+import RootLayout from "../app/layout";
 
 const captureException = vi.hoisted(() =>
   vi.fn<(error: unknown, context?: unknown) => string | undefined>(() => "evento-teste-123"),
@@ -16,6 +19,28 @@ vi.mock("@sentry/nextjs", () => ({ captureException }));
 function items() {
   return screen.getAllByRole("listitem");
 }
+
+describe("RootLayout responsive shell", () => {
+  it("renders an empty sidebar next to the task content without changing header or footer", () => {
+    render(<RootLayout><Page /></RootLayout>);
+
+    const layout = readFileSync(resolve(process.cwd(), "app/layout.tsx"), "utf8");
+    const styles = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+
+    expect(layout).toContain("className=\"app-shell\"");
+    expect(layout).toContain("className=\"app-sidebar\"");
+    expect(layout).toContain("className=\"app-main\"");
+    expect(layout.indexOf("app-sidebar")).toBeLessThan(layout.indexOf("app-main"));
+    expect(styles).toContain(".app-shell { display: grid;");
+    expect(styles).toContain(".app-sidebar { display: block; min-height:");
+    expect(styles).toMatch(/@media\s*\(min-width:\s*481px\)/);
+    expect(styles).toMatch(/\.app-sidebar\s*\{\s*display:\s*none;/);
+    expect(styles).toMatch(/@media\s*\(max-width:\s*480px\)/);
+    expect(screen.getByRole("heading", { level: 1, name: "Tarefas" })).toBeDefined();
+    expect(screen.getByRole("contentinfo", { name: "Versão da aplicação" })).toBeDefined();
+    expect(screen.getAllByRole("listitem")).toHaveLength(initialTasks.length);
+  });
+});
 
 describe("Page", () => {
   beforeEach(() => {
