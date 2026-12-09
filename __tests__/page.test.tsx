@@ -34,6 +34,27 @@ describe("Page", () => {
     expect(screen.getByText("Revisar a issue #1 no GitHub")).toBeDefined();
   });
 
+  it("aplica verde às ações principais e ao link de restauração, preservando estilos semânticos", () => {
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: "Salvar" }).className).toBe("button-primary");
+    expect(screen.getAllByRole("button", { name: "Concluir" }).every((button) => button.className === "button-primary")).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Detalhes" }).every((button) => button.className === "button-secondary")).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Arquivar" }).every((button) => button.className === "button-danger")).toBe(true);
+    expect(screen.getByRole("button", { name: "Restaurar dados de exemplo" }).className).toBe("link");
+  });
+
+  it("mantém visíveis o foco de teclado e a desabilitação das ações principais", () => {
+    render(<Page />);
+    fireEvent.change(screen.getByLabelText("Título da tarefa"), { target: { value: "Tarefa com foco" } });
+    const save = screen.getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+
+    save.focus();
+    expect(document.activeElement).toBe(save);
+    fireEvent.click(save);
+    expect(screen.getByRole("button", { name: "Salvando…" }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("mostra a mensagem de lista vazia sem criar ou alterar dados após recarregar", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
     const { unmount } = render(<Page />);
