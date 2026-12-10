@@ -19,6 +19,10 @@ button:disabled { cursor: wait; opacity: .7; }
 .button-danger { background: #b42318; }
 .button-danger:hover { background: #912018; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.task-progress { margin: 0 0 20px; }
+.task-progress p { margin: 0 0 8px; font-weight: 600; }
+.task-progress-track { height: 12px; overflow: hidden; border-radius: 999px; background: #e5e7eb; }
+.task-progress-fill { height: 100%; border-radius: inherit; background: #15803d; transition: width 160ms ease; }
 .item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border: 1px solid #e3e6ea; border-radius: 8px; }
 .item .title { flex: 1; }
 .item.archived .title { color: #7b838c; text-decoration: line-through; }

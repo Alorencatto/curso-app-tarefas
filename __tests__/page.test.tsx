@@ -142,6 +142,52 @@ describe("Page", () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(4);
   });
 
+  it("exibe progresso global, exclui arquivadas e arredonda a porcentagem", () => {
+    const saved: Task[] = [
+      { id: "progress-active-1", title: "Ativa 1", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "progress-active-2", title: "Ativa 2", status: "active", createdAt: "2026-12-02T10:00:00.000Z" },
+      { id: "progress-completed", title: "Concluída", status: "completed", createdAt: "2026-12-03T10:00:00.000Z" },
+      { id: "progress-archived", title: "Arquivada", status: "archived", createdAt: "2026-12-04T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    expect(screen.getByText("Concluídas: 1 de 3 (33%)")).toBeDefined();
+    expect(screen.getByText("Total: 4")).toBeDefined();
+    expect(screen.getByRole("progressbar", { name: "Progresso de conclusão" }).getAttribute("aria-valuenow")).toBe("33");
+    expect(screen.getByRole("progressbar", { name: "Progresso de conclusão" }).getAttribute("aria-valuetext")).toBe("Concluídas: 1 de 3 (33%)");
+    expect((screen.getByRole("progressbar", { name: "Progresso de conclusão" }).firstElementChild as HTMLElement).style.width).toBe("33%");
+  });
+
+  it("mostra progresso vazio e atualiza ao concluir, reabrir, arquivar e restaurar exemplos", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    const { unmount } = render(<Page />);
+
+    expect(screen.getByText("Concluídas: 0 de 0 (0%)")).toBeDefined();
+    expect(screen.getByRole("progressbar", { name: "Progresso de conclusão" }).getAttribute("aria-valuenow")).toBe("0");
+    expect((screen.getByRole("progressbar", { name: "Progresso de conclusão" }).firstElementChild as HTMLElement).style.width).toBe("0%");
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([
+      { id: "progress-toggle", title: "Alternável", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "progress-removable", title: "Arquivável", status: "active", createdAt: "2026-12-02T10:00:00.000Z" },
+    ] satisfies Task[]));
+    fireEvent.click(screen.getByRole("button", { name: "Restaurar dados de exemplo" }));
+    expect(screen.getByText("Concluídas: 0 de 3 (0%)")).toBeDefined();
+
+    const target = items().find((li) => within(li).queryByText("Revisar a issue #1 no GitHub"))!;
+    fireEvent.click(within(target).getByRole("button", { name: "Concluir" }));
+    expect(screen.getByText("Concluídas: 1 de 3 (33%)")).toBeDefined();
+    fireEvent.click(within(target).getByRole("button", { name: "Reabrir" }));
+    expect(screen.getByText("Concluídas: 0 de 3 (0%)")).toBeDefined();
+    fireEvent.click(within(target).getByRole("button", { name: "Arquivar" }));
+    expect(screen.getByText("Concluídas: 0 de 2 (0%)")).toBeDefined();
+    expect(screen.getByText("Total: 4")).toBeDefined();
+
+    unmount();
+    render(<Page />);
+    expect(screen.getByText("Concluídas: 0 de 2 (0%)")).toBeDefined();
+  });
+
   it("marca tarefas arquivadas com o selo correto", () => {
     render(<Page />);
     const archived = items().find((li) => within(li).queryByText("Tarefa antiga já arquivada"));
