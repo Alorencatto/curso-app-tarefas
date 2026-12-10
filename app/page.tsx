@@ -116,6 +116,13 @@ export default function Page() {
     );
   }
 
+  const countableTasks = tasks.filter((task) => task.status !== "archived");
+  const completedCount = countableTasks.filter((task) => task.status === "completed").length;
+  const progressPercent = countableTasks.length === 0
+    ? 0
+    : Math.round((completedCount / countableTasks.length) * 100);
+  const progressText = `Concluídas: ${completedCount} de ${countableTasks.length} (${progressPercent}%)`;
+
   return (
     <main className="container">
       <div className="page-heading">
@@ -139,6 +146,23 @@ export default function Page() {
         />
         <button className="button-primary" type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
       </form>
+
+      {loaded && (
+        <section className="task-progress" aria-label="Progresso das tarefas">
+          <p>{progressText}</p>
+          <div
+            className="task-progress-track"
+            role="progressbar"
+            aria-label="Progresso de conclusão"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
+            aria-valuetext={progressText}
+          >
+            <div className="task-progress-fill" style={{ width: `${progressPercent}%` }} />
+          </div>
+        </section>
+      )}
 
       <ul className="list">
         {tasks.map((task) => (

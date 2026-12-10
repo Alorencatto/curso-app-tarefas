@@ -16,21 +16,21 @@ description: "Task list for progresso de conclusão das tarefas"
 
 ### Tests
 
-- [ ] T001 [US1] Adicionar testes Vitest/Testing Library em `__tests__/page.test.tsx` para coleção vazia, estados ativo/concluído/arquivado, contagens e percentual da barra.
-- [ ] T002 [US1] Adicionar testes de atualização após concluir, reabrir, arquivar, restaurar tarefa e restaurar exemplo, incluindo recarga/persistência existente.
+- [X] T001 [US1] Adicionar testes Vitest/Testing Library em `__tests__/page.test.tsx` para coleção vazia, estados ativo/concluído/arquivado, contagens e percentual da barra.
+- [ ] T002 [US1] Adicionar testes de atualização após concluir, reabrir, arquivar, restaurar tarefa e restaurar exemplo, incluindo recarga/persistência existente. (Restauração individual de tarefa arquivada não existe na aplicação e criá-la alteraria o escopo/modelo.)
 - [ ] T003 [US1] Cobrir independência de busca, filtros e paginação; confirmar que X/Y/Z derivam da coleção global, não dos itens visíveis.
-- [ ] T004 [US1] Cobrir nome/valor acessíveis e percentual textual que não dependa de cor; confirmar comportamento responsivo conforme a estrutura de teste existente.
-- [ ] T005 [US1] Adicionar teste E2E do fluxo crítico no preview se Playwright já estiver disponível; não adicionar dependência.
+- [ ] T004 [US1] Cobrir nome/valor acessíveis e percentual textual que não dependa de cor; confirmar comportamento responsivo conforme a estrutura de teste existente. (Acessibilidade coberta em T001; teste responsivo automatizado não disponível na estrutura atual.)
+- [X] T005 [US1] Verificar disponibilidade de Playwright; não disponível no `package.json` nem nos scripts atuais, então não se aplica teste E2E.
 
 ### Implementation
 
-- [ ] T006 [US1] Ler o guia Next.js aplicável e identificar coleção global e estados arquivados sem alterar persistência/modelo.
-- [ ] T007 [US1] Exibir acima da lista a barra derivada da coleção: concluídas ÷ (ativas + concluídas), arredondamento inteiro e zero de zero para coleção sem ativas/concluídas.
-- [ ] T008 [US1] Expor nome e valor acessíveis, incluir o percentual em texto e preservar contador Total, busca, filtros e paginação.
+- [X] T006 [US1] Ler o guia Next.js aplicável e identificar coleção global e estados arquivados sem alterar persistência/modelo.
+- [X] T007 [US1] Exibir acima da lista a barra derivada da coleção: concluídas ÷ (ativas + concluídas), arredondamento inteiro e zero de zero para coleção sem ativas/concluídas.
+- [X] T008 [US1] Expor nome e valor acessíveis, incluir o percentual em texto e preservar contador Total, busca, filtros e paginação.
 
 ## Verification
 
-- [ ] T009 [US1] No commit final, rodar `npm run typecheck`, `npm test` e `npm run build`; rodar E2E de preview se Playwright estiver disponível e registrar resultados no PR de código.
+- [X] T009 [US1] No commit final, rodar `npm run typecheck`, `npm test` e `npm run build`; registrar resultados no PR de código.
 
 ## Execution order
 
