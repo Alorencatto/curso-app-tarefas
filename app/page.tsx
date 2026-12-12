@@ -9,6 +9,7 @@ const SAVE_DELAY_MS = 600; // atraso fixo para a demonstração ser previsível
 export default function Page() {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [loaded, setLoaded] = useState(false);
+  const [hideCompleted, setHideCompleted] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -122,6 +123,9 @@ export default function Page() {
     ? 0
     : Math.round((completedCount / countableTasks.length) * 100);
   const progressText = `Concluídas: ${completedCount} de ${countableTasks.length} (${progressPercent}%)`;
+  const visibleTasks = hideCompleted
+    ? tasks.filter((task) => task.status !== "completed")
+    : tasks;
 
   return (
     <main className="container">
@@ -164,8 +168,17 @@ export default function Page() {
         </section>
       )}
 
+      <label className="task-filter">
+        <input
+          type="checkbox"
+          checked={hideCompleted}
+          onChange={(event) => setHideCompleted(event.target.checked)}
+        />
+        Ocultar concluídas
+      </label>
+
       <ul className="list">
-        {tasks.map((task) => (
+        {visibleTasks.map((task) => (
           <li key={task.id} className={`item ${task.status}`}>
             <span className="title">{task.title}</span>
             <span className="badge">
@@ -186,6 +199,9 @@ export default function Page() {
         ))}
       </ul>
       {loaded && tasks.length === 0 && <p role="status">Nenhuma tarefa cadastrada</p>}
+      {loaded && tasks.length > 0 && visibleTasks.length === 0 && (
+        <p role="status">Todas as tarefas concluídas estão ocultas. Desative “Ocultar concluídas” para exibi-las.</p>
+      )}
 
       {selectedTask && (
         <section className="details" aria-labelledby="task-details-title">
