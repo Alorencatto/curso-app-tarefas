@@ -70,7 +70,7 @@ jobs:
               pullRequest.merged_at &&
               !pullRequest.title.toLowerCase().startsWith("spec:")
             );
-            const referencesPattern = /\\b(?:Refs|Closes|Fixes|Resolves)\\s+#(\\d+)\\b/gi;
+            const referencesPattern = /\b(?:Refs|Closes|Fixes|Resolves)\s+#(\d+)\b/gi;
             const linkedIssues = new Map();
 
             for (const pullRequest of mergedCodePullRequests) {
@@ -168,7 +168,7 @@ jobs:
         run: |
           # A CLI imprime a URL (ou um JSON com ela) no stdout; os logs vão para o stderr.
           vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee deploy-output.txt
-          url=$(grep -oE 'https://[A-Za-z0-9._-]+\\.vercel\\.app' deploy-output.txt | head -n 1)
+          url=$(grep -oE 'https://[A-Za-z0-9._-]+\.vercel\.app' deploy-output.txt | head -n 1)
           if [ -z "$url" ]; then
             echo "::error::Não foi possível identificar a URL do deploy."
             exit 1
@@ -198,10 +198,10 @@ jobs:
             const signed = `${process.env.WEBHOOK_ID}.${process.env.WEBHOOK_TIMESTAMP}.${process.env.WEBHOOK_BODY}`;
             process.stdout.write(createHmac("sha256", key).update(signed).digest("base64"));
           ')"
-          curl -fsS -X POST \\
-            -H 'Content-Type: application/json' \\
-            -H "webhook-id: $delivery_id" \\
-            -H "webhook-timestamp: $timestamp" \\
-            -H "webhook-signature: v1,$signature" \\
-            --data "$body" \\
+          curl -fsS -X POST \
+            -H 'Content-Type: application/json' \
+            -H "webhook-id: $delivery_id" \
+            -H "webhook-timestamp: $timestamp" \
+            -H "webhook-signature: v1,$signature" \
+            --data "$body" \
             "$OPENBOT_PROD_WEBHOOK_URL"
