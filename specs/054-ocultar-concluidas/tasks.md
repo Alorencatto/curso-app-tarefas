@@ -12,19 +12,19 @@
 
 ### Tests
 
-- [ ] T001 [US1] Criar testes Vitest/Testing Library em `__tests__/page.test.tsx` para controle acessível desligado inicialmente e visibilidade inicial de todas as tarefas.
-- [ ] T002 [US1] Testar ligar/desligar: ocultar somente concluídas, manter ativas e arquivadas e restaurar tarefas com dados/estados intactos.
-- [ ] T003 [US1] Testar conclusão de tarefa ativa com opção ligada e capacidade de reabri-la após desligar.
-- [ ] T004 [US1] Testar estado vazio filtrado quando tarefas existem e estado “Nenhuma tarefa cadastrada” para coleção realmente vazia.
-- [ ] T005 [US1] Testar que alternância não altera coleção persistida, contador Total ou progresso global e que reload reinicia controle desligado.
-- [ ] T006 [US1] Verificar Playwright na base atual; adicionar e rodar E2E no preview se estiver disponível sem adicionar dependências.
+- [X] T001 [US1] Criar testes Vitest/Testing Library em `__tests__/page.test.tsx` para controle acessível desligado inicialmente e visibilidade inicial de todas as tarefas.
+- [X] T002 [US1] Testar ligar/desligar: ocultar somente concluídas, manter ativas e arquivadas e restaurar tarefas com dados/estados intactos.
+- [X] T003 [US1] Testar conclusão de tarefa ativa com opção ligada e capacidade de reabri-la após desligar.
+- [X] T004 [US1] Testar estado vazio filtrado quando tarefas existem e estado “Nenhuma tarefa cadastrada” para coleção realmente vazia.
+- [X] T005 [US1] Testar que alternância não altera coleção persistida, contador Total ou progresso global e que reload reinicia controle desligado.
+- [X] T006 [US1] Verificar Playwright na base atual; adicionar e rodar E2E no preview se estiver disponível sem adicionar dependências. Playwright não está disponível no `package.json`.
 
 ### Implementation
 
-- [ ] T007 [US1] Ler guia Next.js aplicável em `node_modules/next/dist/docs/` e identificar status, lista e contadores existentes.
-- [ ] T008 [US1] Implementar controle transitório acessível “Ocultar concluídas” e projeção que remove somente tarefas concluídas sem mutar/persistir preferência.
-- [ ] T009 [US1] Implementar estado vazio que explica a visualização filtrada e preservar estado de coleção realmente vazia.
-- [ ] T010 [US1] Confirmar que Total e progresso seguem derivados da coleção completa.
+- [X] T007 [US1] Ler guia Next.js aplicável em `node_modules/next/dist/docs/` e identificar status, lista e contadores existentes.
+- [X] T008 [US1] Implementar controle transitório acessível “Ocultar concluídas” e projeção que remove somente tarefas concluídas sem mutar/persistir preferência.
+- [X] T009 [US1] Implementar estado vazio que explica a visualização filtrada e preservar estado de coleção realmente vazia.
+- [X] T010 [US1] Confirmar que Total e progresso seguem derivados da coleção completa.
 
 ## Verification
 
