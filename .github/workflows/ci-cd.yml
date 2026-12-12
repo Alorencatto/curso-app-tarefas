@@ -42,6 +42,85 @@ jobs:
       - name: Build
         run: npm run build
 
+  close-linked-issues:
+    name: Fechar issues vinculadas ao PR de código mergeado
+    # Independente do deploy: o merge fecha a issue mesmo se a Vercel falhar.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    steps:
+      - name: Fechar issues referenciadas por PRs de código
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const commitSha = context.sha;
+            const { data: pullRequests } =
+              await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner,
+                repo,
+                commit_sha: commitSha,
+              });
+
+            const mergedCodePullRequests = pullRequests.filter((pullRequest) =>
+              pullRequest.merged_at &&
+              !pullRequest.title.toLowerCase().startsWith("spec:")
+            );
+            const referencesPattern = /\b(?:Refs|Closes|Fixes|Resolves)\s+#(\d+)\b/gi;
+            const linkedIssues = new Map();
+
+            for (const pullRequest of mergedCodePullRequests) {
+              const text = `${pullRequest.title}\n${pullRequest.body || ""}`;
+              for (const match of text.matchAll(referencesPattern)) {
+                const issueNumber = Number(match[1]);
+                if (!linkedIssues.has(issueNumber)) {
+                  linkedIssues.set(issueNumber, pullRequest);
+                }
+              }
+            }
+
+            if (linkedIssues.size === 0) {
+              core.notice(`Nenhuma issue referenciada por PR de código no commit ${commitSha}.`);
+              return;
+            }
+
+            for (const [issue_number, pullRequest] of linkedIssues) {
+              const { data: issue } = await github.rest.issues.get({
+                owner,
+                repo,
+                issue_number,
+              });
+
+              // A issue API também retorna PRs; nunca feche outro pull request.
+              if (issue.pull_request) {
+                core.notice(`#${issue_number} é um PR e foi ignorado.`);
+                continue;
+              }
+              if (issue.state !== "open") {
+                core.notice(`Issue #${issue_number} já está ${issue.state}; nenhuma mudança.`);
+                continue;
+              }
+
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number,
+                state: "closed",
+                state_reason: "completed",
+              });
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body: `Fechada automaticamente pelo merge do PR [#${pullRequest.number}](${pullRequest.html_url}) na main (commit \`${commitSha}\`).`,
+              });
+              core.notice(`Issue #${issue_number} fechada pelo PR #${pullRequest.number}.`);
+            }
+
   deploy:
     name: Deploy de produção na Vercel
     needs: ci
