@@ -68,6 +68,17 @@ export default function Page() {
     setSelectedTask(null);
   }
 
+  function duplicate(task: Task) {
+    const copy: Task = {
+      id: crypto.randomUUID(),
+      title: task.title,
+      ...(task.description === undefined ? {} : { description: task.description }),
+      status: "active",
+      createdAt: new Date().toISOString(),
+    };
+    setTasks((current) => [copy, ...current]);
+  }
+
   function openDetails(task: Task) {
     setSelectedTask(task);
   }
@@ -186,6 +197,7 @@ export default function Page() {
             </span>
             <button className="button-secondary" type="button" onClick={() => openDetails(task)}>Detalhes</button>
             <button className="button-secondary" type="button" onClick={() => openEdit(task)}>Editar</button>
+            <button className="button-secondary" type="button" onClick={() => duplicate(task)}>Duplicar</button>
             {task.status === "active" && (
               <>
                 <button className="button-primary" type="button" onClick={() => updateStatus(task.id, "completed")}>Concluir</button>
