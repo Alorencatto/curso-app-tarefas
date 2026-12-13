@@ -44,6 +44,10 @@ button:disabled { cursor: wait; opacity: .7; }
 }
 .link { margin-top: 24px; background: none; color: #15803d; padding: 0; text-decoration: underline; }
 .link:hover { background: none; }
+.task-summary { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.archived-confirmation { margin-bottom: 16px; padding: 12px; background: #fff; border: 1px solid #e3e6ea; border-radius: 8px; }
+.archived-confirmation p { margin: 0 0 8px; }
+.archived-confirmation button + button { margin-left: 8px; }
 .test-error { margin-top: 24px; display: grid; gap: 12px; justify-items: start; }
 .test-error > div { padding: 12px; background: #fff; border: 1px solid #e3e6ea; border-radius: 8px; }
 .test-error p { margin: 0 0 8px; }

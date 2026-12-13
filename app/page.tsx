@@ -19,6 +19,8 @@ export default function Page() {
   const [editDescription, setEditDescription] = useState("");
   const [confirmingTestError, setConfirmingTestError] = useState(false);
   const [testErrorStatus, setTestErrorStatus] = useState<string | null>(null);
+  const [confirmingArchivedClear, setConfirmingArchivedClear] = useState(false);
+  const archivedCount = tasks.filter((task) => task.status === "archived").length;
 
   useEffect(() => {
     try {
@@ -33,6 +35,17 @@ export default function Page() {
   useEffect(() => {
     if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
   }, [tasks, loaded]);
+
+  useEffect(() => {
+    if (!confirmingArchivedClear) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setConfirmingArchivedClear(false);
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [confirmingArchivedClear]);
 
   function handleSave(event: React.FormEvent) {
     event.preventDefault();
@@ -106,6 +119,17 @@ export default function Page() {
     localStorage.removeItem(STORAGE_KEY);
     setTasks(initialTasks);
     setSelectedTask(null);
+    setConfirmingArchivedClear(false);
+  }
+
+  function clearArchivedTasks() {
+    setTasks((current) => current.filter((task) => task.status !== "archived"));
+    setSelectedTask((current) => current?.status === "archived" ? null : current);
+    setEditingTaskId((current) => {
+      if (current === null) return null;
+      return tasks.find((task) => task.id === current)?.status === "archived" ? null : current;
+    });
+    setConfirmingArchivedClear(false);
   }
 
   function generateTestError() {
@@ -161,6 +185,36 @@ export default function Page() {
         />
         <button className="button-primary" type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
       </form>
+
+      <div className="task-summary">
+        {archivedCount > 0 && (
+          <button
+            className="button-danger"
+            type="button"
+            onClick={() => setConfirmingArchivedClear(true)}
+          >
+            Limpar arquivadas ({archivedCount})
+          </button>
+        )}
+      </div>
+
+      {confirmingArchivedClear && (
+        <div
+          className="archived-confirmation"
+          role="alertdialog"
+          aria-labelledby="archived-clear-title"
+          aria-describedby="archived-clear-description"
+        >
+          <p id="archived-clear-title"><strong>Limpar tarefas arquivadas?</strong></p>
+          <p id="archived-clear-description">
+            {archivedCount === 1
+              ? "1 tarefa arquivada será removida em definitivo."
+              : `${archivedCount} tarefas arquivadas serão removidas em definitivo.`}
+          </p>
+          <button className="button-danger" type="button" onClick={clearArchivedTasks}>Confirmar</button>
+          <button className="button-secondary" type="button" onClick={() => setConfirmingArchivedClear(false)}>Cancelar</button>
+        </div>
+      )}
 
       {loaded && (
         <section className="task-progress" aria-label="Progresso das tarefas">
