@@ -266,6 +266,83 @@ describe("Page", () => {
     expect(within(updated).queryByRole("button", { name: "Arquivar" })).toBeNull();
   });
 
+  it("mostra o total e o botão de limpeza somente com tarefas arquivadas", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([
+      { id: "active-1", title: "Ativa", status: "active", createdAt: "2026-11-25T10:00:00.000Z" },
+      { id: "archived-1", title: "Arquivada 1", status: "archived", createdAt: "2026-11-24T10:00:00.000Z" },
+      { id: "archived-2", title: "Arquivada 2", status: "archived", createdAt: "2026-11-23T10:00:00.000Z" },
+    ]));
+    render(<Page />);
+
+    expect(screen.getByText("Total: 3")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Limpar arquivadas (2)" }));
+    expect(screen.getByRole("alertdialog")).toBeDefined();
+    expect(screen.getByText(/2 tarefas arquivadas serão removidas em definitivo/i)).toBeDefined();
+  });
+
+  it("confirma a limpeza removendo apenas arquivadas e persistindo o resultado", () => {
+    const saved: Task[] = [
+      { id: "active-1", title: "Ativa", status: "active", createdAt: "2026-11-25T10:00:00.000Z" },
+      { id: "completed-1", title: "Concluída", status: "completed", createdAt: "2026-11-24T10:00:00.000Z" },
+      { id: "archived-1", title: "Arquivada", status: "archived", createdAt: "2026-11-23T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    const { unmount } = render(<Page />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar arquivadas (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+
+    expect(items()).toHaveLength(2);
+    expect(screen.getByText("Total: 2")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Limpar arquivadas/ })).toBeNull();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved.filter((task) => task.status !== "archived"));
+
+    unmount();
+    render(<Page />);
+    expect(items()).toHaveLength(2);
+    expect(screen.getByText("Ativa")).toBeDefined();
+    expect(screen.getByText("Concluída")).toBeDefined();
+  });
+
+  it("cancelar ou pressionar Esc mantém as tarefas arquivadas", () => {
+    const saved: Task[] = [
+      { id: "active-1", title: "Ativa", status: "active", createdAt: "2026-11-25T10:00:00.000Z" },
+      { id: "archived-1", title: "Arquivada", status: "archived", createdAt: "2026-11-23T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar arquivadas (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar arquivadas (1)" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+  });
+
+  it("não mostra o botão sem arquivadas e mostra estado vazio ao remover a última tarefa", () => {
+    const onlyArchived: Task[] = [
+      { id: "archived-1", title: "Última arquivada", status: "archived", createdAt: "2026-11-23T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(onlyArchived));
+    render(<Page />);
+
+    expect(screen.getByText("Total: 1")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Limpar arquivadas (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+
+    expect(screen.getByText("Nenhuma tarefa cadastrada")).toBeDefined();
+    expect(screen.getByText("Total: 0")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Limpar arquivadas/ })).toBeNull();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Restaurar dados de exemplo" }));
+    expect(screen.queryByRole("button", { name: "Limpar arquivadas (1)" })).toBeDefined();
+  });
+
   it("conclui e reabre uma tarefa preservando seus dados e estado salvo", () => {
     const saved: Task[] = [
       { id: "cycle-1", title: "Preparar entrega", description: "Validar a versão final", status: "active", createdAt: "2026-11-25T10:00:00.000Z" },
