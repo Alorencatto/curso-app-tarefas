@@ -18,6 +18,69 @@ function items() {
 }
 
 describe("Page", () => {
+  it("filtra por status, combina os filtros e mantém a coleção e os indicadores globais", () => {
+    const saved: Task[] = [
+      { id: "filter-active", title: "Ativa filtro", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "filter-completed", title: "Concluída filtro", status: "completed", createdAt: "2026-12-02T10:00:00.000Z" },
+      { id: "filter-archived", title: "Arquivada filtro", status: "archived", createdAt: "2026-12-03T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    const { unmount } = render(<Page />);
+    const filters = screen.getByRole("group", { name: "Filtrar tarefas por status" });
+    const select = (name: string) => fireEvent.click(within(filters).getByRole("button", { name }));
+
+    expect(within(filters).getByRole("button", { name: "Todos" }).getAttribute("aria-pressed")).toBe("true");
+    expect(items()).toHaveLength(3);
+    select("Ativas");
+    expect(items()).toHaveLength(1);
+    fireEvent.click(within(items()[0]).getByRole("button", { name: "Concluir" }));
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("status").textContent).toContain("Nenhuma tarefa corresponde aos filtros");
+
+    select("Todos");
+    select("Concluídas");
+    expect(items()).toHaveLength(2);
+    expect(screen.getByText("Concluída filtro")).toBeDefined();
+    select("Todos");
+    select("Arquivadas");
+    expect(items()).toHaveLength(1);
+    expect(screen.getByText("Arquivada filtro")).toBeDefined();
+
+
+    select("Todos");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ocultar concluídas" }));
+    expect(items()).toHaveLength(1);
+    expect(screen.queryByText("Concluída filtro")).toBeNull();
+    select("Concluídas");
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("status").textContent).toMatch(/filtro|ocultar/i);
+    expect(screen.queryByText("Nenhuma tarefa cadastrada")).toBeNull();
+    expect(screen.getByText("Total: 3")).toBeDefined();
+    expect(screen.getByRole("progressbar", { name: "Progresso de conclusão" }).getAttribute("aria-valuetext")).toBe("Concluídas: 2 de 2 (100%)");
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([
+      { ...saved[0], status: "completed" },
+      saved[1],
+      saved[2],
+    ]);
+    unmount();
+    render(<Page />);
+    expect(screen.getByRole("button", { name: "Todos" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("checkbox", { name: "Ocultar concluídas" }) as HTMLInputElement).checked).toBe(false);
+    expect(items()).toHaveLength(3);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([
+      { ...saved[0], status: "completed" },
+      saved[1],
+      saved[2],
+    ]);
+  });
+
+  it("mantém a mensagem de coleção vazia distinta do vazio causado pelo filtro", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    render(<Page />);
+    expect(screen.getByText("Nenhuma tarefa cadastrada")).toBeDefined();
+    expect(screen.queryByRole("group", { name: "Filtrar tarefas por status" })).toBeDefined();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
     captureException.mockClear();
@@ -179,7 +242,7 @@ describe("Page", () => {
     fireEvent.click(within(items()[0]).getByRole("button", { name: "Concluir" }));
 
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
-    expect(screen.getByRole("status").textContent).toContain("concluídas estão ocultas");
+    expect(screen.getByRole("status").textContent).toContain("Nenhuma tarefa corresponde aos filtros");
     expect(screen.queryByText("Nenhuma tarefa cadastrada")).toBeNull();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(3);
     expect(screen.getByText("Total: 3")).toBeDefined();

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import * as Sentry from "@sentry/nextjs";
-import { STORAGE_KEY, initialTasks, type Task } from "./tasks";
+import { STORAGE_KEY, initialTasks, type Task, type TaskStatus } from "./tasks";
 
 const SAVE_DELAY_MS = 600; // atraso fixo para a demonstração ser previsível
 
@@ -10,6 +10,7 @@ export default function Page() {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [loaded, setLoaded] = useState(false);
   const [hideCompleted, setHideCompleted] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -158,9 +159,9 @@ export default function Page() {
     ? 0
     : Math.round((completedCount / countableTasks.length) * 100);
   const progressText = `Concluídas: ${completedCount} de ${countableTasks.length} (${progressPercent}%)`;
-  const visibleTasks = hideCompleted
-    ? tasks.filter((task) => task.status !== "completed")
-    : tasks;
+  const visibleTasks = tasks.filter((task) =>
+    (statusFilter === "all" || task.status === statusFilter)
+      && (!hideCompleted || task.status !== "completed"));
 
   return (
     <main className="container">
@@ -242,6 +243,25 @@ export default function Page() {
         Ocultar concluídas
       </label>
 
+      <div className="status-filters" role="group" aria-label="Filtrar tarefas por status">
+        {([
+          ["all", "Todos"],
+          ["active", "Ativas"],
+          ["completed", "Concluídas"],
+          ["archived", "Arquivadas"],
+        ] as const).map(([status, label]) => (
+          <button
+            key={status}
+            className={statusFilter === status ? "button-primary" : "button-secondary"}
+            type="button"
+            aria-pressed={statusFilter === status}
+            onClick={() => setStatusFilter(status)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <ul className="list">
         {visibleTasks.map((task) => (
           <li key={task.id} className={`item ${task.status}`}>
@@ -266,7 +286,7 @@ export default function Page() {
       </ul>
       {loaded && tasks.length === 0 && <p role="status">Nenhuma tarefa cadastrada</p>}
       {loaded && tasks.length > 0 && visibleTasks.length === 0 && (
-        <p role="status">Todas as tarefas concluídas estão ocultas. Desative “Ocultar concluídas” para exibi-las.</p>
+        <p role="status">Nenhuma tarefa corresponde aos filtros. Troque o status ou desative “Ocultar concluídas”.</p>
       )}
 
       {selectedTask && (
