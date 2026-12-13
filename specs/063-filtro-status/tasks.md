@@ -6,20 +6,20 @@
 **Goal**: Filtrar a lista por status sem modificar a coleção persistida ou os totais globais.
 
 ### Tests
-- [ ] T001 [US1] Cobrir estado inicial, seleção dos três status, retorno a Todos e acessibilidade do estado selecionado.
-- [ ] T002 [US1] Cobrir combinação com “Ocultar concluídas”, inclusive resultado vazio filtrado.
-- [ ] T003 [US1] Cobrir mudança de status com filtro ativo e atualização imediata da lista.
-- [ ] T004 [US1] Cobrir coleção vazia versus resultado filtrado vazio e orientação para ajustar filtros.
-- [ ] T005 [US1] Confirmar que filtro/checkbox não alteram tarefas, `localStorage`, total e progresso, e que recarga restaura os valores iniciais.
-- [ ] T006 [US1] Verificar disponibilidade de Playwright; adicionar E2E ao preview somente se já existir no repositório, sem nova dependência.
+- [X] T001 [US1] Cobrir estado inicial, seleção dos três status, retorno a Todos e acessibilidade do estado selecionado.
+- [X] T002 [US1] Cobrir combinação com “Ocultar concluídas”, inclusive resultado vazio filtrado.
+- [X] T003 [US1] Cobrir mudança de status com filtro ativo e atualização imediata da lista.
+- [X] T004 [US1] Cobrir coleção vazia versus resultado filtrado vazio e orientação para ajustar filtros.
+- [X] T005 [US1] Confirmar que filtro/checkbox não alteram tarefas, `localStorage`, total e progresso, e que recarga restaura os valores iniciais.
+- [X] T006 [US1] Verificar disponibilidade de Playwright; adicionar E2E ao preview somente se já existir no repositório, sem nova dependência.
 
 ### Implementation
-- [ ] T007 [US1] Ler guia Next.js aplicável e inspecionar estado/renderização, persistência, checkbox e contadores atuais.
-- [ ] T008 [US1] Implementar botões acessíveis e estado transitório inicial “Todos”.
-- [ ] T009 [US1] Compor o filtro de status com “Ocultar concluídas”, mantendo contadores globais e persistência inalterados.
-- [ ] T010 [US1] Implementar mensagem distinta quando há tarefas mas nenhum resultado corresponde aos filtros.
+- [X] T007 [US1] Ler guia Next.js aplicável e inspecionar estado/renderização, persistência, checkbox e contadores atuais.
+- [X] T008 [US1] Implementar botões acessíveis e estado transitório inicial “Todos”.
+- [X] T009 [US1] Compor o filtro de status com “Ocultar concluídas”, mantendo contadores globais e persistência inalterados.
+- [X] T010 [US1] Implementar mensagem distinta quando há tarefas mas nenhum resultado corresponde aos filtros.
 
 ### Verification
-- [ ] T011 [US1] Executar typecheck, testes, build e diff check no commit final; registrar resultados e estado do preview no PR.
+- [X] T011 [US1] Executar typecheck, testes, build e diff check no commit final; registrar resultados e estado do preview no PR.
 
 A implementação começa após o merge humano desta especificação.
