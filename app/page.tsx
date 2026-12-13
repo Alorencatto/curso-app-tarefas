@@ -9,6 +9,7 @@ const SAVE_DELAY_MS = 600; // atraso fixo para a demonstração ser previsível
 export default function Page() {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [loaded, setLoaded] = useState(false);
+  const [hideCompleted, setHideCompleted] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -80,6 +81,17 @@ export default function Page() {
     setSelectedTask(null);
   }
 
+  function duplicate(task: Task) {
+    const copy: Task = {
+      id: crypto.randomUUID(),
+      title: task.title,
+      ...(task.description === undefined ? {} : { description: task.description }),
+      status: "active",
+      createdAt: new Date().toISOString(),
+    };
+    setTasks((current) => [copy, ...current]);
+  }
+
   function openDetails(task: Task) {
     setSelectedTask(task);
   }
@@ -140,6 +152,16 @@ export default function Page() {
     );
   }
 
+  const countableTasks = tasks.filter((task) => task.status !== "archived");
+  const completedCount = countableTasks.filter((task) => task.status === "completed").length;
+  const progressPercent = countableTasks.length === 0
+    ? 0
+    : Math.round((completedCount / countableTasks.length) * 100);
+  const progressText = `Concluídas: ${completedCount} de ${countableTasks.length} (${progressPercent}%)`;
+  const visibleTasks = hideCompleted
+    ? tasks.filter((task) => task.status !== "completed")
+    : tasks;
+
   return (
     <main className="container">
       <div className="page-heading">
@@ -165,7 +187,6 @@ export default function Page() {
       </form>
 
       <div className="task-summary">
-        <p>Total: {tasks.length}</p>
         {archivedCount > 0 && (
           <button
             className="button-danger"
@@ -195,8 +216,34 @@ export default function Page() {
         </div>
       )}
 
+      {loaded && (
+        <section className="task-progress" aria-label="Progresso das tarefas">
+          <p>{progressText}</p>
+          <div
+            className="task-progress-track"
+            role="progressbar"
+            aria-label="Progresso de conclusão"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
+            aria-valuetext={progressText}
+          >
+            <div className="task-progress-fill" style={{ width: `${progressPercent}%` }} />
+          </div>
+        </section>
+      )}
+
+      <label className="task-filter">
+        <input
+          type="checkbox"
+          checked={hideCompleted}
+          onChange={(event) => setHideCompleted(event.target.checked)}
+        />
+        Ocultar concluídas
+      </label>
+
       <ul className="list">
-        {tasks.map((task) => (
+        {visibleTasks.map((task) => (
           <li key={task.id} className={`item ${task.status}`}>
             <span className="title">{task.title}</span>
             <span className="badge">
@@ -204,6 +251,7 @@ export default function Page() {
             </span>
             <button className="button-secondary" type="button" onClick={() => openDetails(task)}>Detalhes</button>
             <button className="button-secondary" type="button" onClick={() => openEdit(task)}>Editar</button>
+            <button className="button-secondary" type="button" onClick={() => duplicate(task)}>Duplicar</button>
             {task.status === "active" && (
               <>
                 <button className="button-primary" type="button" onClick={() => updateStatus(task.id, "completed")}>Concluir</button>
@@ -217,8 +265,9 @@ export default function Page() {
         ))}
       </ul>
       {loaded && tasks.length === 0 && <p role="status">Nenhuma tarefa cadastrada</p>}
-
-      {tasks.length === 0 && <p className="empty-state">Nenhuma tarefa cadastrada</p>}
+      {loaded && tasks.length > 0 && visibleTasks.length === 0 && (
+        <p role="status">Todas as tarefas concluídas estão ocultas. Desative “Ocultar concluídas” para exibi-las.</p>
+      )}
 
       {selectedTask && (
         <section className="details" aria-labelledby="task-details-title">

@@ -34,6 +34,27 @@ describe("Page", () => {
     expect(screen.getByText("Revisar a issue #1 no GitHub")).toBeDefined();
   });
 
+  it("aplica verde às ações principais e ao link de restauração, preservando estilos semânticos", () => {
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: "Salvar" }).className).toBe("button-primary");
+    expect(screen.getAllByRole("button", { name: "Concluir" }).every((button) => button.className === "button-primary")).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Detalhes" }).every((button) => button.className === "button-secondary")).toBe(true);
+    expect(screen.getAllByRole("button", { name: "Arquivar" }).every((button) => button.className === "button-danger")).toBe(true);
+    expect(screen.getByRole("button", { name: "Restaurar dados de exemplo" }).className).toBe("link");
+  });
+
+  it("mantém visíveis o foco de teclado e a desabilitação das ações principais", () => {
+    render(<Page />);
+    fireEvent.change(screen.getByLabelText("Título da tarefa"), { target: { value: "Tarefa com foco" } });
+    const save = screen.getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+
+    save.focus();
+    expect(document.activeElement).toBe(save);
+    fireEvent.click(save);
+    expect(screen.getByRole("button", { name: "Salvando…" }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("mostra a mensagem de lista vazia sem criar ou alterar dados após recarregar", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
     const { unmount } = render(<Page />);
@@ -63,6 +84,112 @@ describe("Page", () => {
     expect(screen.getByText("Tarefa existente")).toBeDefined();
     expect(screen.queryByText("Nenhuma tarefa cadastrada")).toBeNull();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+  });
+
+  it("oculta somente tarefas concluídas e mantém dados e indicadores globais", () => {
+    const saved: Task[] = [
+      { id: "hide-active", title: "Ativa", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "hide-completed", title: "Concluída", description: "Preservar descrição", status: "completed", createdAt: "2026-12-02T10:00:00.000Z" },
+      { id: "hide-archived", title: "Arquivada", status: "archived", createdAt: "2026-12-03T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    const { unmount } = render(<Page />);
+    const toggle = screen.getByRole("checkbox", { name: "Ocultar concluídas" }) as HTMLInputElement;
+
+    expect(toggle.checked).toBe(false);
+    expect(items()).toHaveLength(3);
+    fireEvent.click(toggle);
+
+    expect(items()).toHaveLength(2);
+    expect(screen.getByText("Ativa")).toBeDefined();
+    expect(screen.getByText("Arquivada")).toBeDefined();
+    expect(screen.queryByText("Concluída")).toBeNull();
+    expect(screen.getByText("Total: 3")).toBeDefined();
+    expect(screen.getByText("Concluídas: 1 de 2 (50%)")).toBeDefined();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+    expect(localStorage.length).toBe(1);
+
+    fireEvent.click(toggle);
+    expect(items()).toHaveLength(3);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(saved);
+
+    unmount();
+    render(<Page />);
+    expect((screen.getByRole("checkbox", { name: "Ocultar concluídas" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText("Concluída")).toBeDefined();
+  });
+
+  it.each(["active", "completed", "archived"] as const)(
+    "duplica uma tarefa %s no topo como ativa e preserva os registros existentes",
+    (status) => {
+      const saved: Task[] = [
+        { id: `duplicate-${status}`, title: `Tarefa ${status}`, description: "Descrição copiada", status, createdAt: "2026-12-01T10:00:00.000Z", ...(status === "archived" ? { archive: { archivedAt: "2026-12-02T10:00:00.000Z", reason: "feito" } } : {}) },
+        { id: "duplicate-other", title: "Outra tarefa", status: "active", createdAt: "2026-12-03T10:00:00.000Z" },
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      const { unmount } = render(<Page />);
+
+      const source = items().find((item) => within(item).queryByText(`Tarefa ${status}`))!;
+      fireEvent.click(within(source).getByRole("button", { name: "Duplicar" }));
+
+      const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[];
+      expect(items()[0].textContent).toContain(`Tarefa ${status}`);
+      expect(within(items()[0]).getByText("ativa")).toBeDefined();
+      expect(persisted).toHaveLength(3);
+      expect(persisted[0]).toMatchObject({ title: `Tarefa ${status}`, description: "Descrição copiada", status: "active" });
+      expect(persisted[0].id).not.toBe(saved[0].id);
+      expect(persisted[0].createdAt).not.toBe(saved[0].createdAt);
+      expect(persisted.slice(1)).toEqual(saved);
+
+      unmount();
+      render(<Page />);
+      expect(items()[0].textContent).toContain(`Tarefa ${status}`);
+      expect(within(items()[0]).getByText("ativa")).toBeDefined();
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(persisted);
+    },
+  );
+
+  it("duplica uma tarefa sem descrição sem adicionar texto aos detalhes", () => {
+    const saved: Task[] = [
+      { id: "duplicate-no-description", title: "Sem descrição", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    const source = items()[0];
+    fireEvent.click(within(source).getByRole("button", { name: "Duplicar" }));
+
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[];
+    expect(persisted[0]).not.toHaveProperty("description");
+    expect(screen.getAllByText("Sem descrição")).toHaveLength(2);
+    fireEvent.click(within(items()[0]).getByRole("button", { name: "Detalhes" }));
+    expect(screen.getByText("Esta tarefa não tem descrição.")).toBeDefined();
+    expect(screen.queryByText("undefined")).toBeNull();
+  });
+
+  it("permite concluir com ocultação ligada e distingue a lista filtrada da coleção vazia", () => {
+    const saved: Task[] = [
+      { id: "filter-one", title: "Primeira", status: "completed", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "filter-two", title: "Segunda", status: "completed", createdAt: "2026-12-02T10:00:00.000Z" },
+      { id: "filter-active", title: "Em andamento", status: "active", createdAt: "2026-12-03T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ocultar concluídas" }));
+    fireEvent.click(within(items()[0]).getByRole("button", { name: "Concluir" }));
+
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.getByRole("status").textContent).toContain("concluídas estão ocultas");
+    expect(screen.queryByText("Nenhuma tarefa cadastrada")).toBeNull();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(3);
+    expect(screen.getByText("Total: 3")).toBeDefined();
+    expect(screen.getByText("Concluídas: 3 de 3 (100%)")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ocultar concluídas" }));
+    const reopened = items().find((item) => within(item).queryByText("Em andamento"))!;
+    fireEvent.click(within(reopened).getByRole("button", { name: "Reabrir" }));
+    expect(screen.getByText("Em andamento")).toBeDefined();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(3);
   });
 
   it("conta tarefas ativas, concluídas e arquivadas sem mudar com transições de estado", () => {
@@ -119,6 +246,52 @@ describe("Page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Restaurar dados de exemplo" }));
     expect(screen.getByText("Total: 4")).toBeDefined();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toHaveLength(4);
+  });
+
+  it("exibe progresso global, exclui arquivadas e arredonda a porcentagem", () => {
+    const saved: Task[] = [
+      { id: "progress-active-1", title: "Ativa 1", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "progress-active-2", title: "Ativa 2", status: "active", createdAt: "2026-12-02T10:00:00.000Z" },
+      { id: "progress-completed", title: "Concluída", status: "completed", createdAt: "2026-12-03T10:00:00.000Z" },
+      { id: "progress-archived", title: "Arquivada", status: "archived", createdAt: "2026-12-04T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    expect(screen.getByText("Concluídas: 1 de 3 (33%)")).toBeDefined();
+    expect(screen.getByText("Total: 4")).toBeDefined();
+    expect(screen.getByRole("progressbar", { name: "Progresso de conclusão" }).getAttribute("aria-valuenow")).toBe("33");
+    expect(screen.getByRole("progressbar", { name: "Progresso de conclusão" }).getAttribute("aria-valuetext")).toBe("Concluídas: 1 de 3 (33%)");
+    expect((screen.getByRole("progressbar", { name: "Progresso de conclusão" }).firstElementChild as HTMLElement).style.width).toBe("33%");
+  });
+
+  it("mostra progresso vazio e atualiza ao concluir, reabrir, arquivar e restaurar exemplos", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    const { unmount } = render(<Page />);
+
+    expect(screen.getByText("Concluídas: 0 de 0 (0%)")).toBeDefined();
+    expect(screen.getByRole("progressbar", { name: "Progresso de conclusão" }).getAttribute("aria-valuenow")).toBe("0");
+    expect((screen.getByRole("progressbar", { name: "Progresso de conclusão" }).firstElementChild as HTMLElement).style.width).toBe("0%");
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([
+      { id: "progress-toggle", title: "Alternável", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+      { id: "progress-removable", title: "Arquivável", status: "active", createdAt: "2026-12-02T10:00:00.000Z" },
+    ] satisfies Task[]));
+    fireEvent.click(screen.getByRole("button", { name: "Restaurar dados de exemplo" }));
+    expect(screen.getByText("Concluídas: 0 de 3 (0%)")).toBeDefined();
+
+    const target = items().find((li) => within(li).queryByText("Revisar a issue #1 no GitHub"))!;
+    fireEvent.click(within(target).getByRole("button", { name: "Concluir" }));
+    expect(screen.getByText("Concluídas: 1 de 3 (33%)")).toBeDefined();
+    fireEvent.click(within(target).getByRole("button", { name: "Reabrir" }));
+    expect(screen.getByText("Concluídas: 0 de 3 (0%)")).toBeDefined();
+    fireEvent.click(within(target).getByRole("button", { name: "Arquivar" }));
+    expect(screen.getByText("Concluídas: 0 de 2 (0%)")).toBeDefined();
+    expect(screen.getByText("Total: 4")).toBeDefined();
+
+    unmount();
+    render(<Page />);
+    expect(screen.getByText("Concluídas: 0 de 2 (0%)")).toBeDefined();
   });
 
   it("marca tarefas arquivadas com o selo correto", () => {
