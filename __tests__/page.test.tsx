@@ -119,6 +119,54 @@ describe("Page", () => {
     expect(screen.getByText("Concluída")).toBeDefined();
   });
 
+  it.each(["active", "completed", "archived"] as const)(
+    "duplica uma tarefa %s no topo como ativa e preserva os registros existentes",
+    (status) => {
+      const saved: Task[] = [
+        { id: `duplicate-${status}`, title: `Tarefa ${status}`, description: "Descrição copiada", status, createdAt: "2026-12-01T10:00:00.000Z", ...(status === "archived" ? { archive: { archivedAt: "2026-12-02T10:00:00.000Z", reason: "feito" } } : {}) },
+        { id: "duplicate-other", title: "Outra tarefa", status: "active", createdAt: "2026-12-03T10:00:00.000Z" },
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      const { unmount } = render(<Page />);
+
+      const source = items().find((item) => within(item).queryByText(`Tarefa ${status}`))!;
+      fireEvent.click(within(source).getByRole("button", { name: "Duplicar" }));
+
+      const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[];
+      expect(items()[0].textContent).toContain(`Tarefa ${status}`);
+      expect(within(items()[0]).getByText("ativa")).toBeDefined();
+      expect(persisted).toHaveLength(3);
+      expect(persisted[0]).toMatchObject({ title: `Tarefa ${status}`, description: "Descrição copiada", status: "active" });
+      expect(persisted[0].id).not.toBe(saved[0].id);
+      expect(persisted[0].createdAt).not.toBe(saved[0].createdAt);
+      expect(persisted.slice(1)).toEqual(saved);
+
+      unmount();
+      render(<Page />);
+      expect(items()[0].textContent).toContain(`Tarefa ${status}`);
+      expect(within(items()[0]).getByText("ativa")).toBeDefined();
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[]).toEqual(persisted);
+    },
+  );
+
+  it("duplica uma tarefa sem descrição sem adicionar texto aos detalhes", () => {
+    const saved: Task[] = [
+      { id: "duplicate-no-description", title: "Sem descrição", status: "active", createdAt: "2026-12-01T10:00:00.000Z" },
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    render(<Page />);
+
+    const source = items()[0];
+    fireEvent.click(within(source).getByRole("button", { name: "Duplicar" }));
+
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Task[];
+    expect(persisted[0]).not.toHaveProperty("description");
+    expect(screen.getAllByText("Sem descrição")).toHaveLength(2);
+    fireEvent.click(within(items()[0]).getByRole("button", { name: "Detalhes" }));
+    expect(screen.getByText("Esta tarefa não tem descrição.")).toBeDefined();
+    expect(screen.queryByText("undefined")).toBeNull();
+  });
+
   it("permite concluir com ocultação ligada e distingue a lista filtrada da coleção vazia", () => {
     const saved: Task[] = [
       { id: "filter-one", title: "Primeira", status: "completed", createdAt: "2026-12-01T10:00:00.000Z" },
